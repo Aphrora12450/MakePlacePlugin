@@ -37,7 +37,7 @@ namespace MakePlacePlugin
 
         public static HookWrapper<T> HookAddress<T>(IntPtr addr, T detour, bool enable = true, int addressOffset = 0) where T : Delegate
         {
-            DalamudApi.PluginLog.Info($"Hooking {detour.Method.Name} at {addr.ToString("X")}");
+            DalamudApi.PluginLog.Info($"正在挂钩 {detour.Method.Name}，地址 {addr.ToString("X")}");
 
             var h = DalamudApi.Hooks.HookFromAddress(addr + addressOffset, detour);
             var wh = new HookWrapper<T>(h);

@@ -33,8 +33,31 @@ namespace MakePlacePlugin
 
             _unitedDict = new Dictionary<uint, uint>();
             foreach (var row in unitedExteriorSheet)
-                foreach (var type in unitedExteriorSheet.Columns)
-                    _unitedDict[type.Offset] = row.RowId;
+            {
+                if (row.Roof.RowId != 0)
+                    _unitedDict[row.Roof.RowId] = row.RowId;
+
+                if (row.Walls.RowId != 0)
+                    _unitedDict[row.Walls.RowId] = row.RowId;
+
+                if (row.Windows.RowId != 0)
+                    _unitedDict[row.Windows.RowId] = row.RowId;
+
+                if (row.Door.RowId != 0)
+                    _unitedDict[row.Door.RowId] = row.RowId;
+
+                if (row.OptionalRoof.RowId != 0)
+                    _unitedDict[row.OptionalRoof.RowId] = row.RowId;
+
+                if (row.OptionalWall.RowId != 0)
+                    _unitedDict[row.OptionalWall.RowId] = row.RowId;
+
+                if (row.OptionalSignboard.RowId != 0)
+                    _unitedDict[row.OptionalSignboard.RowId] = row.RowId;
+
+                if (row.Fence.RowId != 0)
+                    _unitedDict[row.Fence.RowId] = row.RowId;
+            }
 
 
             _itemDict = DalamudApi.DataManager.GetExcelSheet<Item>()
@@ -45,11 +68,11 @@ namespace MakePlacePlugin
             _furnitureDict = DalamudApi.DataManager.GetExcelSheet<HousingFurniture>().ToDictionary(row => row.RowId, row => row);
             _yardObjectDict = DalamudApi.DataManager.GetExcelSheet<HousingYardObject>().ToDictionary(row => row.RowId, row => row);
 
-            DalamudApi.PluginLog.Info($"Loaded {_furnitureDict.Keys.Count} furniture");
-            DalamudApi.PluginLog.Info($"Loaded {_yardObjectDict.Keys.Count} yard objects");
-            DalamudApi.PluginLog.Info($"Loaded {_unitedDict.Keys.Count} united parts");
-            DalamudApi.PluginLog.Info($"Loaded {_stainDict.Keys.Count} dyes");
-            DalamudApi.PluginLog.Info($"Loaded {_itemDict.Keys.Count} items with AdditionalData");
+            DalamudApi.PluginLog.Info($"已载入 {_furnitureDict.Keys.Count} 件室内家具数据");
+            DalamudApi.PluginLog.Info($"已载入 {_yardObjectDict.Keys.Count} 件室外家具数据");
+            DalamudApi.PluginLog.Info($"已载入 {_unitedDict.Keys.Count} 件组合外装部件");
+            DalamudApi.PluginLog.Info($"已载入 {_stainDict.Keys.Count} 种染色");
+            DalamudApi.PluginLog.Info($"已载入 {_itemDict.Keys.Count} 件带附加数据的物品");
 
             _wallpaper = new Dictionary<ushort, uint>();
             _smallFishprint = new Dictionary<ushort, uint>();

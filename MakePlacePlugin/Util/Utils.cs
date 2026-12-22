@@ -1,4 +1,4 @@
-﻿using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 using Lumina.Excel.Sheets;
 using MakePlacePlugin.Objects;
 using System;
@@ -48,6 +48,71 @@ namespace MakePlacePlugin
                 InteriorFloor.Upstairs => "Upper Floor",
                 InteriorFloor.External => "Main",
                 _ => "Unknown"
+            };
+        }
+
+        // The strings above are part of the MakePlace layout file format and must stay in English.
+        // These helpers translate them for display in the plugin UI only.
+        public static string LocalizeFixtureLevel(string level)
+        {
+            if (level == null) return string.Empty;
+            if (level.StartsWith("Facility ")) return "设施 " + level.Substring("Facility ".Length);
+            if (level.StartsWith("Landmark ")) return "地标 " + level.Substring("Landmark ".Length);
+            return level switch
+            {
+                "Ground Floor" => "一楼",
+                "Basement" => "地下室",
+                "Upper Floor" => "二楼",
+                "Main" => "主区域",
+                "Unknown" => "未知",
+                _ => level
+            };
+        }
+
+        public static string LocalizeFixtureType(string type)
+        {
+            if (type == null) return string.Empty;
+            return type switch
+            {
+                "Roof" => "屋顶",
+                "Exterior Wall" => "外墙",
+                "Windows" or "Window" => "窗户",
+                "Door" => "门",
+                "Roof Decor" => "屋顶装饰",
+                "Exterior Wall Decor" => "外墙装饰",
+                "Placard" => "招牌",
+                "Fence" => "围栏",
+                "Walls" or "Wall" => "墙壁",
+                "Floor" => "地板",
+                "Light" => "照明",
+                "District" => "小区",
+                "Grounds" => "地面",
+                "Paths" => "道路",
+                "Slopes" => "斜坡",
+                "Facility" => "设施",
+                "Landmark" => "地标",
+                "Unknown" => "未知",
+                _ => type
+            };
+        }
+
+        public static string LocalizeFixtureName(string name)
+        {
+            if (name == null) return string.Empty;
+            return name switch
+            {
+                "Mist" => "海雾村",
+                "Lavender Beds" => "薰衣草苗圃",
+                "Goblet" => "高脚孤丘",
+                "Shirogane" => "白银乡",
+                "Empyreum" => "穹顶皓天",
+                "Minimalist" => "极简风格",
+                "Dark Minimalist" => "暗色极简风格",
+                "Overgrown" => "茂盛植被",
+                "Dirt" => "泥土",
+                "Stone" => "石材",
+                "Tiled Brick" => "瓷砖",
+                _ => name
             };
         }
 

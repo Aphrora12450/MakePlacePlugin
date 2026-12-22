@@ -1,5 +1,9 @@
 # MakePlace Plugin
 
+> **本仓库是基于 [jawslouis/MakePlacePlugin](https://github.com/jawslouis/MakePlacePlugin) 修改的版本。**
+> 原作者：Jawslouis；修改者：极光。
+> 主要改动：适配国服/国际服 Dalamud API 15 与当前客户端结构；新增 HousingPos 一键摆放联动；全界面汉化；修复多个兼容性问题。详见 [提交记录](https://github.com/Aphrora12450/MakePlacePlugin/commits/master) 与 [Releases](https://github.com/Aphrora12450/MakePlacePlugin/releases)。
+
 A plugin to automatically save and load housing furniture layouts for FFXIV. It can also import/export layouts from the [MakePlace](https://jawslouis.itch.io/makeplace) program since it uses the same file format.
 
 ## Contents
@@ -17,12 +21,12 @@ A plugin to automatically save and load housing furniture layouts for FFXIV. It 
 * You will need to use the [FFXIV Quick Launcher](https://goatcorp.github.io/) to run the game. This allows third-party plugins (such as this) to be used.
 * Open the settings window by using the command `/xlsettings` in the chat, or by hitting `Esc` and selecting Dalamud Settings.
 * Click on the "Experimental" tab
-* Copy the following url into a new line on the Custom Plugin Repositories section: https://raw.githubusercontent.com/jawslouis/MakePlacePlugin/master/MakePlacePlugin.json  
-  - Note: This plugin does not work for the CN server. [Follow the steps here to try using an older version of the plugin](https://wiki.makeplace.app/en/plugin/CN-Server)
+* Copy the following url into a new line on the Custom Plugin Repositories section: https://raw.githubusercontent.com/Aphrora12450/MakePlacePlugin/master/pluginmaster.json  
+  - 国服与国际服均可用；请使用与你的客户端对应的构建（见下方构建说明）。
 * Click on the `+` button. Make sure the new entry has "Enabled" checked.
 * Click the "Save and Close" button
 * Open the plugins window by typing `/xlplugins` in the chat, or hit `Esc` and select Dalamud Plugins
-* Search for "MakePlace Plugin" and click "Install"
+* Search for "MakePlace Plugin—Aurora" and click "Install"
 
 ## Usage
 Type `/makeplace` to open the plugin screen. Most functions are only available when in Rotate Furniture mode (Housing -> Indoor/Outdoor Furnishings. Click on the Rotate button).
@@ -86,6 +90,26 @@ Make sure of the following:
 - No more than 10 items attached to another (e.g. table-top items on tables, wall-mounted items on partition walls)
 
 There is unfortunately no solution to the above issues, since this is tied to how the game operates.
+
+## Building from source (China / global)
+
+This fork builds against either the Chinese or the global Dalamud installation from the same source:
+
+```powershell
+# China (default): uses %APPDATA%\XIVLauncherCN\addon\Hooks\dev
+dotnet build .\MakePlacePlugin.sln -c Release
+
+# Global: uses %APPDATA%\XIVLauncher\addon\Hooks\dev
+dotnet build .\MakePlacePlugin.sln -c Release -p:Use_Dalamud_CN=false
+```
+
+Or use the helper script to build both flavors into the `artifacts` directory:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Flavor both
+```
+
+The China and global clients ship different `FFXIVClientStructs` builds, so run the build made for your client. The packaged plugins are `artifacts\MakePlacePlugin-cn.zip` and `artifacts\MakePlacePlugin-global.zip`.
 
 ## Credits
 This plugin builds upon the foundation laid by 3 other great plugins: [HousingPos](https://github.com/Bluefissure/HousingPos), [BDTH](https://github.com/LeonBlade/BDTHPlugin) and [HouseMate](https://github.com/lmcintyre/Housemate). The UI in particular borrows heavily from HousingPos.

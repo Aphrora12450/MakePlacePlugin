@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -71,7 +71,10 @@ namespace MakePlacePlugin
             if (properties.TryGetValue("color", out object colorObj))
             {
                 var color = (string)colorObj;
-                return System.Drawing.ColorTranslator.FromHtml("#" + color.Substring(0, 6));
+                if (color.Length >= 6)
+                {
+                    return System.Drawing.ColorTranslator.FromHtml("#" + color.Substring(0, 6));
+                }
             }
 
             return Color.Empty;
@@ -269,12 +272,22 @@ namespace MakePlacePlugin
 
         public static void ImportLayout(string path)
         {
+            ImportLayoutFromJson(File.ReadAllText(path));
+        }
 
-            string jsonString = File.ReadAllText(path);
+        /// <summary>
+        /// Imports a MakePlace layout from an in-memory JSON string (used by the HousingPos IPC bridge).
+        /// </summary>
+        public static void ImportLayoutFromJson(string jsonString)
+        {
             var options = new JsonSerializerOptions();
             options.Converters.Add(new ObjectToInferredTypesConverter());
 
             Layout layout = JsonSerializer.Deserialize<Layout>(jsonString, options);
+            if (layout == null)
+            {
+                throw new InvalidDataException("布局数据为空或无效。");
+            }
 
 
             var StainList = DalamudApi.DataManager.GetExcelSheet<Stain>();
@@ -283,7 +296,7 @@ namespace MakePlacePlugin
 
             foreach (var stain in StainList)
             {
-                if (stain.Unknown2) // bool for whether the dye can be used for housing
+                if (stain.IsHousingApplicable) // bool for whether the dye can be used for housing
                 {
                     ColorList.Add((Color.FromArgb((int)stain.Color), stain.RowId));
                 }
@@ -496,6 +509,9 @@ namespace MakePlacePlugin
                     case "h1":
                         district.name = "Minimalist";
                         break;
+                    case "h2":
+                        district.name = "Dark Minimalist";
+                        break;
                     default:
                         break;
                 }
@@ -553,7 +569,7 @@ namespace MakePlacePlugin
 
             if (Directory.Exists(Config.SaveLocation))
             {
-                throw new Exception("Save file not specified");
+                throw new Exception("未指定保存文件。");
             }
 
             Layout save = Plugin.Layout;
@@ -584,7 +600,7 @@ namespace MakePlacePlugin
             File.WriteAllText(Config.SaveLocation, result);
 
 
-            Log("Finished exporting layout");
+            Log("布局导出完成。");
         }
 
     }

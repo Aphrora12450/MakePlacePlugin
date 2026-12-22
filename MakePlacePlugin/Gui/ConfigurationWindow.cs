@@ -1,7 +1,7 @@
 ﻿using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Textures;
 using Dalamud.Utility;
-using ImGuiNET;
+using Dalamud.Bindings.ImGui;
 using Lumina.Excel.Sheets;
 using MakePlacePlugin.Objects;
 using System;
@@ -50,33 +50,33 @@ namespace MakePlacePlugin.Gui
                     ImGui.PushStyleColor(ImGuiCol.HeaderActive, PURPLE);
 
 
-                    if (ImGui.CollapsingHeader("Interior Furniture", ImGuiTreeNodeFlags.DefaultOpen))
+                    if (ImGui.CollapsingHeader("室内家具", ImGuiTreeNodeFlags.DefaultOpen))
                     {
                         ImGui.PushID("interior");
                         DrawItemList(Plugin.InteriorItemList);
                         ImGui.PopID();
                     }
-                    if (ImGui.CollapsingHeader("Exterior Furniture", ImGuiTreeNodeFlags.DefaultOpen))
+                    if (ImGui.CollapsingHeader("室外家具", ImGuiTreeNodeFlags.DefaultOpen))
                     {
                         ImGui.PushID("exterior");
                         DrawItemList(Plugin.ExteriorItemList);
                         ImGui.PopID();
                     }
 
-                    if (ImGui.CollapsingHeader("Interior Fixtures", ImGuiTreeNodeFlags.DefaultOpen))
+                    if (ImGui.CollapsingHeader("室内固定部件", ImGuiTreeNodeFlags.DefaultOpen))
                     {
                         ImGui.PushID("interiorFixture");
                         DrawFixtureList(Plugin.Layout.interiorFixture);
                         ImGui.PopID();
                     }
 
-                    if (ImGui.CollapsingHeader("Exterior Fixtures", ImGuiTreeNodeFlags.DefaultOpen))
+                    if (ImGui.CollapsingHeader("室外固定部件", ImGuiTreeNodeFlags.DefaultOpen))
                     {
                         ImGui.PushID("exteriorFixture");
                         DrawFixtureList(Plugin.Layout.exteriorFixture);
                         ImGui.PopID();
                     }
-                    if (ImGui.CollapsingHeader("Unused Furniture", ImGuiTreeNodeFlags.DefaultOpen))
+                    if (ImGui.CollapsingHeader("未使用的家具", ImGuiTreeNodeFlags.DefaultOpen))
                     {
                         ImGui.PushID("unused");
                         DrawItemList(Plugin.UnusedItemList, true);
@@ -111,7 +111,7 @@ namespace MakePlacePlugin.Gui
             if (icon < 65000)
             {
                 var iconTexture = DalamudApi.TextureProvider.GetFromGameIcon(new GameIconLookup(icon));
-                ImGui.Image(iconTexture.GetWrapOrEmpty().ImGuiHandle, size);
+                ImGui.Image(iconTexture.GetWrapOrEmpty().Handle, size);
             }
         }
         #endregion
@@ -123,11 +123,11 @@ namespace MakePlacePlugin.Gui
         {
             if (Memory.Instance.GetCurrentTerritory() == Memory.HousingArea.Island)
             {
-                LogError("(Manage Furnishings -> Place Furnishing Glamours)");
+                LogError("（请打开管理家具 → 摆放家具幻化）");
             }
             else
             {
-                LogError("(Housing -> Indoor/Outdoor Furnishings)");
+                LogError("（请打开房屋 → 室内/室外家具）");
             }
         }
 
@@ -135,7 +135,7 @@ namespace MakePlacePlugin.Gui
         {
             if (Memory.Instance.IsHousingMode()) return true;
 
-            LogError("Unable to save layouts outside of Layout mode");
+            LogError("只能在装修模式下保存布局。");
             LogLayoutMode();
             return false;
         }
@@ -144,13 +144,13 @@ namespace MakePlacePlugin.Gui
         {
             if (Config.ApplyLayout && !Memory.Instance.CanEditItem())
             {
-                LogError("Unable to load and apply layouts outside of Rotate Layout mode");
+                LogError("只能在旋转模式下加载并应用布局。");
                 return false;
             }
 
             if (!Config.ApplyLayout && !Memory.Instance.IsHousingMode())
             {
-                LogError("Unable to load layouts outside of Layout mode");
+                LogError("只能在装修模式下加载布局。");
                 LogLayoutMode();
                 return false;
             }
@@ -172,7 +172,7 @@ namespace MakePlacePlugin.Gui
             }
             catch (Exception e)
             {
-                LogError($"Save Error: {e.Message}", e.StackTrace);
+                LogError($"保存出错：{e.Message}", e.StackTrace);
             }
         }
 
@@ -184,7 +184,7 @@ namespace MakePlacePlugin.Gui
             try
             {
                 SaveLayoutManager.ImportLayout(Config.SaveLocation);
-                Log(String.Format("Imported {0} items", Plugin.InteriorItemList.Count + Plugin.ExteriorItemList.Count));
+                Log(String.Format("已导入 {0} 件家具", Plugin.InteriorItemList.Count + Plugin.ExteriorItemList.Count));
 
                 Plugin.MatchLayout();
                 Config.ResetRecord();
@@ -197,50 +197,50 @@ namespace MakePlacePlugin.Gui
             }
             catch (Exception e)
             {
-                LogError($"Load Error: {e.Message}", e.StackTrace);
+                LogError($"加载出错：{e.Message}", e.StackTrace);
             }
         }
 
         unsafe private void DrawGeneralSettings()
         {
 
-            if (ImGui.Checkbox("Label Furniture", ref Config.DrawScreen)) Config.Save();
+            if (ImGui.Checkbox("屏幕显示家具名称", ref Config.DrawScreen)) Config.Save();
             if (Config.ShowTooltips && ImGui.IsItemHovered())
-                ImGui.SetTooltip("Show furniture names on the screen");
+                ImGui.SetTooltip("在屏幕上显示家具名称");
 
             ImGui.SameLine();
             ImGui.Dummy(new Vector2(10, 0));
             ImGui.SameLine();
             if (ImGui.Checkbox("##hideTooltipsOnOff", ref Config.ShowTooltips)) Config.Save();
             ImGui.SameLine();
-            ImGui.TextUnformatted("Show Tooltips");
+            ImGui.TextUnformatted("显示提示");
 
             ImGui.Dummy(new Vector2(0, 10));
 
 
-            ImGui.Text("Layout");
+            ImGui.Text("布局");
 
             if (!Config.SaveLocation.IsNullOrEmpty())
             {
-                ImGui.Text($"Current file location: {Config.SaveLocation}");
+                ImGui.Text($"当前文件位置：{Config.SaveLocation}");
 
-                if (ImGui.Button("Save"))
+                if (ImGui.Button("保存"))
                 {
                     SaveLayoutToFile();
                 }
-                if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("Save layout to current file location");
+                if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("将布局保存到当前文件");
                 ImGui.SameLine();
 
             }
 
-            if (ImGui.Button("Save As"))
+            if (ImGui.Button("另存为"))
             {
                 if (CheckModeForSave())
                 {
                     string saveName = "save";
                     if (!Config.SaveLocation.IsNullOrEmpty()) saveName = Path.GetFileNameWithoutExtension(Config.SaveLocation);
 
-                    FileDialogManager.SaveFileDialog("Select a Save Location", ".json", saveName, "json", (bool ok, string res) =>
+                    FileDialogManager.SaveFileDialog("选择保存位置", ".json", saveName, "json", (bool ok, string res) =>
                     {
                         if (!ok)
                         {
@@ -254,28 +254,28 @@ namespace MakePlacePlugin.Gui
                     }, Path.GetDirectoryName(Config.SaveLocation));
                 }
             }
-            if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("Save layout to file");
+            if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("将布局保存到文件");
 
             ImGui.SameLine(); ImGui.Dummy(new Vector2(20, 0)); ImGui.SameLine();
 
             if (!Config.SaveLocation.IsNullOrEmpty())
             {
-                if (ImGui.Button("Load"))
+                if (ImGui.Button("加载"))
                 {
                     LoadLayoutFromFile();
                 }
-                if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("Load layout from current file location");
+                if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("从当前文件加载布局");
                 ImGui.SameLine();
             }
 
-            if (ImGui.Button("Load From"))
+            if (ImGui.Button("从文件加载"))
             {
                 if (CheckModeForLoad())
                 {
                     string saveName = "save";
                     if (!Config.SaveLocation.IsNullOrEmpty()) saveName = Path.GetFileNameWithoutExtension(Config.SaveLocation);
 
-                    FileDialogManager.OpenFileDialog("Select a Layout File", ".json", (bool ok, List<string> res) =>
+                    FileDialogManager.OpenFileDialog("选择布局文件", ".json", (bool ok, List<string> res) =>
                     {
                         if (!ok)
                         {
@@ -290,11 +290,11 @@ namespace MakePlacePlugin.Gui
                     }, 1, Path.GetDirectoryName(Config.SaveLocation));
                 }
             }
-            if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("Load layout from file");
+            if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("从文件加载布局");
 
             ImGui.SameLine(); ImGui.Dummy(new Vector2(10, 0)); ImGui.SameLine();
 
-            if (ImGui.Checkbox("Apply Layout", ref Config.ApplyLayout))
+            if (ImGui.Checkbox("应用布局", ref Config.ApplyLayout))
             {
                 Config.Save();
             }
@@ -302,12 +302,12 @@ namespace MakePlacePlugin.Gui
             ImGui.SameLine(); ImGui.Dummy(new Vector2(10, 0)); ImGui.SameLine();
 
             ImGui.PushItemWidth(100);
-            if (ImGui.InputInt("Placement Interval (ms)", ref Config.LoadInterval))
+            if (ImGui.InputInt("摆放间隔（毫秒）", ref Config.LoadInterval))
             {
                 Config.Save();
             }
             ImGui.PopItemWidth();
-            if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("Time interval between furniture placements when applying a layout. If this is too low (e.g. 200 ms), some placements may be skipped over.");
+            if (Config.ShowTooltips && ImGui.IsItemHovered()) ImGui.SetTooltip("应用布局时每件家具之间的摆放间隔。设置过低（例如 200 毫秒）可能导致部分家具漏放。");
 
             ImGui.Dummy(new Vector2(0, 15));
 
@@ -316,21 +316,21 @@ namespace MakePlacePlugin.Gui
             if (!noFloors)
             {
 
-                ImGui.Text("Selected Floors");
+                ImGui.Text("选择的楼层");
 
-                if (ImGui.Checkbox("Basement", ref Config.Basement))
+                if (ImGui.Checkbox("地下室", ref Config.Basement))
                 {
                     Config.Save();
                 }
                 ImGui.SameLine(); ImGui.Dummy(new Vector2(10, 0)); ImGui.SameLine();
 
-                if (ImGui.Checkbox("Ground Floor", ref Config.GroundFloor))
+                if (ImGui.Checkbox("一楼", ref Config.GroundFloor))
                 {
                     Config.Save();
                 }
                 ImGui.SameLine(); ImGui.Dummy(new Vector2(10, 0)); ImGui.SameLine();
 
-                if (Memory.Instance.HasUpperFloor() && ImGui.Checkbox("Upper Floor", ref Config.UpperFloor))
+                if (Memory.Instance.HasUpperFloor() && ImGui.Checkbox("二楼", ref Config.UpperFloor))
                 {
                     Config.Save();
                 }
@@ -396,7 +396,7 @@ namespace MakePlacePlugin.Gui
 
                 if (!noMatch)
                 {
-                    if (ImGui.Button("Set" + "##" + uniqueID))
+                    if (ImGui.Button("设置" + "##" + uniqueID))
                     {
                         Plugin.MatchLayout();
 
@@ -406,7 +406,7 @@ namespace MakePlacePlugin.Gui
                         }
                         else
                         {
-                            LogError($"Unable to set position for {housingItem.Name}");
+                            LogError($"无法为 {housingItem.Name} 设置位置");
                         }
                     }
                 }
@@ -421,7 +421,7 @@ namespace MakePlacePlugin.Gui
         {
             try
             {
-                if (ImGui.Button("Clear"))
+                if (ImGui.Button("清空"))
                 {
                     fixtureList.Clear();
                     Config.Save();
@@ -430,23 +430,23 @@ namespace MakePlacePlugin.Gui
                 ImGui.Columns(3, "FixtureList", true);
                 ImGui.Separator();
 
-                ImGui.Text("Level"); ImGui.NextColumn();
-                ImGui.Text("Fixture"); ImGui.NextColumn();
-                ImGui.Text("Item"); ImGui.NextColumn();
+                ImGui.Text("层级"); ImGui.NextColumn();
+                ImGui.Text("固定部件"); ImGui.NextColumn();
+                ImGui.Text("家具"); ImGui.NextColumn();
 
                 ImGui.Separator();
 
                 foreach (var fixture in fixtureList)
                 {
-                    ImGui.Text(fixture.level); ImGui.NextColumn();
-                    ImGui.Text(fixture.type); ImGui.NextColumn();
+                    ImGui.Text(Utils.LocalizeFixtureLevel(fixture.level)); ImGui.NextColumn();
+                    ImGui.Text(Utils.LocalizeFixtureType(fixture.type)); ImGui.NextColumn();
 
                     if (DalamudApi.DataManager.GetExcelSheet<Item>().TryGetRow(fixture.itemId, out var item))
                     {
                         DrawIcon(item.Icon, new Vector2(20, 20));
                         ImGui.SameLine();
                     }
-                    ImGui.Text(fixture.name); ImGui.NextColumn();
+                    ImGui.Text(Utils.LocalizeFixtureName(fixture.name)); ImGui.NextColumn();
 
                     ImGui.Separator();
                 }
@@ -466,7 +466,7 @@ namespace MakePlacePlugin.Gui
 
 
 
-            if (ImGui.Button("Sort"))
+            if (ImGui.Button("排序"))
             {
                 itemList.Sort((x, y) =>
                 {
@@ -485,7 +485,7 @@ namespace MakePlacePlugin.Gui
                 Config.Save();
             }
             ImGui.SameLine();
-            if (ImGui.Button("Clear"))
+            if (ImGui.Button("清空"))
             {
                 itemList.Clear();
                 Config.Save();
@@ -494,7 +494,7 @@ namespace MakePlacePlugin.Gui
             if (!isUnused)
             {
                 ImGui.SameLine();
-                ImGui.Text("Note: Missing items, incorrect dyes, and items on unselected floors are grayed out");
+                ImGui.Text("注意：缺少的家具、染色不符或不在所选楼层的家具会显示为灰色");
             }
 
             // name, position, r, color, set
@@ -503,14 +503,14 @@ namespace MakePlacePlugin.Gui
 
             ImGui.Columns(columns, "ItemList", true);
             ImGui.Separator();
-            ImGui.Text("Item"); ImGui.NextColumn();
-            ImGui.Text("Position (X,Y,Z)"); ImGui.NextColumn();
-            ImGui.Text("Rotation"); ImGui.NextColumn();
-            ImGui.Text("Dye/Material"); ImGui.NextColumn();
+            ImGui.Text("家具"); ImGui.NextColumn();
+            ImGui.Text("位置 (X,Y,Z)"); ImGui.NextColumn();
+            ImGui.Text("旋转角度"); ImGui.NextColumn();
+            ImGui.Text("染色/材质"); ImGui.NextColumn();
 
             if (!isUnused)
             {
-                ImGui.Text("Set Position"); ImGui.NextColumn();
+                ImGui.Text("设置位置"); ImGui.NextColumn();
             }
 
             ImGui.Separator();
@@ -570,7 +570,9 @@ namespace MakePlacePlugin.Gui
 
             for (int i = 0; i < itemList.Count(); i++)
             {
-                var playerPos = DalamudApi.ClientState.LocalPlayer.Position;
+                var localPlayer = DalamudApi.ObjectTable.LocalPlayer;
+                if (localPlayer == null) return;
+                var playerPos = localPlayer.Position;
                 var housingItem = itemList[i];
 
                 if (housingItem.ItemStruct == IntPtr.Zero) continue;
@@ -598,11 +600,11 @@ namespace MakePlacePlugin.Gui
 
                         ImGui.SameLine();
 
-                        if (ImGui.Button("Set" + "##ScreenItem" + i.ToString()))
+                        if (ImGui.Button("设置" + "##ScreenItem" + i.ToString()))
                         {
                             if (!Memory.Instance.CanEditItem())
                             {
-                                LogError("Unable to set position while not in rotate layout mode");
+                                LogError("只能在旋转模式下设置位置。");
                                 continue;
                             }
 

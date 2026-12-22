@@ -1,5 +1,6 @@
 ﻿using Dalamud.Game.Command;
 using Dalamud.Plugin;
+using Dalamud.Plugin.Ipc;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using Lumina.Excel.Sheets;
 using MakePlacePlugin.Objects;
@@ -17,15 +18,13 @@ namespace MakePlacePlugin
 
     public class MakePlacePlugin : IDalamudPlugin
     {
-        public string Name => "MakePlace Plugin";
+        private const string HousingPosApplyIpc = "HousingPos.MakePlace.ApplyPreset";
+
+        public string Name => "MakePlace Plugin—Aurora";
         public PluginUi Gui { get; private set; }
         public Configuration Config { get; private set; }
 
         public static List<HousingItem> ItemsToPlace = new List<HousingItem>();
-
-        private delegate bool UpdateLayoutDelegate(IntPtr a1);
-        private HookWrapper<UpdateLayoutDelegate> IsSaveLayoutHook;
-
 
         // Function for selecting an item, usually used when clicking on one in game.        
         public delegate void SelectItemDelegate(IntPtr housingStruct, IntPtr item);
@@ -48,8 +47,19 @@ namespace MakePlacePlugin
         public List<HousingItem> ExteriorItemList = new List<HousingItem>();
         public List<HousingItem> UnusedItemList = new List<HousingItem>();
 
+        private ICallGateProvider<string, string> _housingPosApplyProvider = null!;
+
         public void Dispose()
         {
+            try
+            {
+                _housingPosApplyProvider?.UnregisterFunc();
+            }
+            catch (Exception e)
+            {
+                LogError($"注销 HousingPos IPC 接口时出错：{e.Message}");
+            }
+
             HookManager.Dispose();
 
             DalamudApi.ClientState.TerritoryChanged -= TerritoryChanged;
@@ -69,7 +79,7 @@ namespace MakePlacePlugin
 
             DalamudApi.CommandManager.AddHandler("/makeplace", new CommandInfo(CommandHandler)
             {
-                HelpMessage = "load config window."
+                HelpMessage = "打开 MakePlace 插件窗口。"
             });
             Gui = new PluginUi(this);
             DalamudApi.ClientState.TerritoryChanged += TerritoryChanged;
@@ -79,24 +89,73 @@ namespace MakePlacePlugin
             Memory.Init();
             LayoutManager = new SaveLayoutManager(this, Config);
 
-            DalamudApi.PluginLog.Info("MakePlace Plugin v3.7.3 initialized");
+            _housingPosApplyProvider = pi.GetIpcProvider<string, string>(HousingPosApplyIpc);
+            _housingPosApplyProvider.RegisterFunc(ApplyHousingPosPreset);
+
+            DalamudApi.PluginLog.Info("MakePlace 插件 v3.7.3 已初始化");
         }
+
+        /// <summary>
+        /// IPC endpoint called by HousingPos. Imports a MakePlace-format layout built from a HousingPos
+        /// preset, matches it against the furniture placed in the current house, and starts MakePlace's
+        /// regular whole-layout placement loop.
+        /// </summary>
+        /// <returns>"OK" on success, otherwise a message starting with "ERROR: ".</returns>
+        private string ApplyHousingPosPreset(string layoutJson)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(layoutJson))
+                    return "ERROR: HousingPos 预设为空。";
+
+                if (CurrentlyPlacingItems)
+                    return "ERROR: MakePlace 正在摆放家具，请稍候。";
+
+                if (!Memory.Instance.CanEditItem())
+                    return "ERROR: 请先在自己房屋内进入旋转（Rotate）模式。";
+
+                if (Memory.Instance.GetCurrentTerritory() != Memory.HousingArea.Indoors)
+                    return "ERROR: HousingPos 预设目前只能应用于室内房屋。";
+
+                SaveLayoutManager.ImportLayoutFromJson(layoutJson);
+
+                var total = InteriorItemList.Count;
+                MatchLayout();
+                var matched = InteriorItemList.Count(item => item.ItemStruct != IntPtr.Zero);
+                Log($"已从 HousingPos 导入 {total} 件家具（{matched} 件匹配到已摆放的家具）");
+
+                Config.ResetRecord();
+
+                try
+                {
+                    ApplyLayout();
+                }
+                catch
+                {
+                    CurrentlyPlacingItems = false;
+                    throw;
+                }
+
+                return "OK";
+            }
+            catch (Exception e)
+            {
+                LogError($"应用 HousingPos 预设时出错：{e.Message}", e.StackTrace ?? "");
+                return $"ERROR: {e.Message}";
+            }
+        }
+
         public void Initialize()
         {
-
-            IsSaveLayoutHook = HookManager.Hook<UpdateLayoutDelegate>("40 53 48 83 ec 20 48 8b d9 48 8b 0d ?? ?? ?? ?? e8 ?? ?? ?? ?? 33 d2 48 8b c8 e8 ?? ?? ?? ?? 84 c0 75 ?? 38 83 ?? 01 00 00", IsSaveLayoutDetour);
-
-            SelectItemHook = HookManager.Hook<SelectItemDelegate>("48 85 D2 0F 84 49 09 00 00 53 41 56 48 83 EC 48 48 89 6C 24 60 48 8B DA 48 89 74 24 70 4C 8B F1", SelectItemDetour);
+            SelectItemHook = HookManager.Hook<SelectItemDelegate>("48 85 D2 0F 84 ?? ?? ?? ?? 53 41 56 48 83 EC ?? 48 89 6C 24", SelectItemDetour);
 
             PlaceItemHook = HookManager.Hook<PlaceItemDelegate>("48 89 5C 24 10 48 89 74  24 18 57 48 83 EC 20 4c 8B 41 18 33 FF 0F B6 F2", PlaceItemDetour);
 
-            UpdateYardObjHook = HookManager.Hook<UpdateYardDelegate>("48 89 74 24 18 57 48 83 ec 20 b8 dc 02 00 00 0f b7 f2 ??", UpdateYardObj);
+            GetGameObjectHook = HookManager.Hook<GetObjectDelegate>("E8 ?? ?? ?? ?? EB ?? 48 3D", GetGameObject);
 
-            GetGameObjectHook = HookManager.Hook<GetObjectDelegate>("48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 20 0f b7 f2 33 db 0f 1f 40 00 0f 1f 84 00 00 00 00 00", GetGameObject);
+            GetObjectFromIndexHook = HookManager.Hook<GetActiveObjectDelegate>("E8 ?? ?? ?? ?? EB ?? 41 0F B7 D0", GetObjectFromIndex);
 
-            GetObjectFromIndexHook = HookManager.Hook<GetActiveObjectDelegate>("81 fa 90 01 00 00 75 08 48 8b 81 88 0c 00 00 c3 0f b7 81 90 0c 00 00 3b d0 72 03 33 c0 c3", GetObjectFromIndex);
-
-            GetYardIndexHook = HookManager.Hook<GetIndexDelegate>("48 89 5c 24 10 57 48 83 ec 20 0f b6 d9", GetYardIndex);
+            GetYardIndexHook = HookManager.Hook<GetIndexDelegate>("E8 ?? ?? ?? ?? 44 0F B7 D8", GetYardIndex);
 
         }
 
@@ -104,13 +163,8 @@ namespace MakePlacePlugin
         private static HookWrapper<PlaceItemDelegate> PlaceItemHook;
         unsafe static public void PlaceItemDetour(IntPtr housing, IntPtr item)
         {
-            /*
-            The call made by the XIV client has some strange behaviour.
-            It can either place the item pointer passed to it or it retrieves the activeItem from the housing object.
-            Passing the active item probably led to more crashes. 
-            Defaulted to the easier path of just passing in a zero pointer so that the call populates itself form the housing object.
-            */
-            DalamudApi.PluginLog.Debug(string.Format("placing item {0}", (housing + 24).ToString()));
+            // Use the real item pointer; MakePlace now keeps a valid reference for the matched furniture.
+            DalamudApi.PluginLog.Debug(string.Format("正在放置家具 {0}", (housing + 24).ToString()));
             PlaceItemHook.Original(housing, item);
         }
         unsafe static public void PlaceItem(IntPtr item)
@@ -119,9 +173,9 @@ namespace MakePlacePlugin
         }
 
 
-        internal delegate ushort GetIndexDelegate(byte type, byte objStruct);
+        internal delegate ushort GetIndexDelegate(byte plotNumber, ushort inventoryIndex);
         internal static HookWrapper<GetIndexDelegate> GetYardIndexHook;
-        internal static ushort GetYardIndex(byte plotNumber, byte inventoryIndex)
+        internal static ushort GetYardIndex(byte plotNumber, ushort inventoryIndex)
         {
             var result = GetYardIndexHook.Original(plotNumber, inventoryIndex);
             return result;
@@ -142,15 +196,6 @@ namespace MakePlacePlugin
         internal static IntPtr GetGameObject(IntPtr ObjList, ushort index)
         {
             return GetGameObjectHook.Original(ObjList, index);
-        }
-
-        public delegate void UpdateYardDelegate(IntPtr housingStruct, ushort index);
-        private static HookWrapper<UpdateYardDelegate> UpdateYardObjHook;
-
-
-        private void UpdateYardObj(IntPtr objectList, ushort index)
-        {
-            UpdateYardObjHook.Original(objectList, index);
         }
 
         unsafe static public void SelectItemDetour(IntPtr housing, IntPtr item)
@@ -185,7 +230,7 @@ namespace MakePlacePlugin
 
                     if (item.CorrectLocation && item.CorrectRotation)
                     {
-                        Log($"{item.Name} is already correctly placed");
+                        Log($"{item.Name} 已经摆放正确");
                         continue;
                     }
 
@@ -198,7 +243,7 @@ namespace MakePlacePlugin
             }
             catch (Exception e)
             {
-                LogError($"Error: {e.Message}", e.StackTrace);
+                LogError($"错误：{e.Message}", e.StackTrace);
             }
 
             Cleanup();
@@ -207,7 +252,7 @@ namespace MakePlacePlugin
             {
                 Memory.Instance.SetPlaceAnywhere(OriginalPlaceAnywhere);
                 CurrentlyPlacingItems = false;
-                Log("Finished applying layout");
+                Log("布局应用完成");
             }
         }
 
@@ -216,13 +261,13 @@ namespace MakePlacePlugin
 
             if (!Memory.Instance.CanEditItem())
             {
-                LogError("Unable to set position outside of Rotate Layout mode");
+                LogError("只能在旋转模式下设置位置。");
                 return;
             }
 
             if (rowItem.ItemStruct == IntPtr.Zero) return;
 
-            Log("Placing " + rowItem.Name);
+            Log("正在摆放：" + rowItem.Name);
 
             var MemInstance = Memory.Instance;
 
@@ -246,7 +291,7 @@ namespace MakePlacePlugin
             MemInstance.WritePosition(position);
             MemInstance.WriteRotation(rotation);
 
-            PlaceItem(nint.Zero);
+            PlaceItem(rowItem.ItemStruct);
 
             rowItem.CorrectLocation = true;
             rowItem.CorrectRotation = true;
@@ -257,12 +302,12 @@ namespace MakePlacePlugin
         {
             if (CurrentlyPlacingItems)
             {
-                Log($"Already placing items");
+                Log("正在摆放中。");
                 return;
             }
 
             CurrentlyPlacingItems = true;
-            Log($"Applying layout with interval of {Config.LoadInterval}ms");
+            Log($"正在应用布局，摆放间隔 {Config.LoadInterval} 毫秒");
 
             ItemsToPlace.Clear();
 
@@ -496,13 +541,21 @@ namespace MakePlacePlugin
 
             if (!DalamudApi.DataManager.GetExcelSheet<TerritoryType>().TryGetRow(territoryId, out var row))
             {
-                LogError($"Cannot identify territory: {territoryId}");
+                LogError($"无法识别当前区域：{territoryId}");
                 return;
             }
 
             var placeName = row.Name.ToString();
+            byte currentPlot = (byte)(mgr->Plot + 1);
 
-            PlotLocation = Plots.Map[placeName][mgr->Plot + 1];
+            // An overflow back to 0 means we're not actually inside a plot.
+            if (currentPlot == 0)
+            {
+                LogError("当前不在任何地块中！");
+                return;
+            }
+
+            PlotLocation = Plots.Map[placeName][currentPlot];
         }
 
 
@@ -517,8 +570,6 @@ namespace MakePlacePlugin
 
             var objectListAddr = (IntPtr)(&mgr->ObjectList);
             var activeObjList = (IntPtr)(mgr->Objects) - 0x08;
-
-            var exteriorItems = Memory.GetContainer(InventoryType.HousingExteriorPlacedItems);
 
             GetPlotLocation();
 
@@ -541,59 +592,71 @@ namespace MakePlacePlugin
             Layout.exteriorScale = 1;
             Layout.properties["entranceLayout"] = PlotLocation.entranceLayout;
 
-            for (int i = 0; i < exteriorItems->Size; i++)
+            // Current clients can split exterior furnishings across two containers.
+            var exteriorItemInventories = new[]
             {
-                var item = exteriorItems->GetInventorySlot(i);
-                if (item == null || item->ItemId == 0) continue;
+                (InventoryType.HousingExteriorPlacedItems, 0),
+                (InventoryType.HousingExteriorPlacedItems2, 40)
+            };
 
-                if (!DalamudApi.DataManager.GetExcelSheet<Item>().TryGetRow(item->ItemId, out var itemRow)) continue;
+            foreach (var (exteriorItemInventory, offset) in exteriorItemInventories)
+            {
+                var exteriorItemContainer = Memory.GetContainer(exteriorItemInventory);
 
-                var itemInfoIndex = GetYardIndex(mgr->Plot, (byte)i);
-
-                var itemInfo = HousingObjectManager.GetItemInfo(mgr, itemInfoIndex);
-                if (itemInfo == null)
+                for (int i = 0; i < exteriorItemContainer->Size; i++)
                 {
-                    continue;
-                }
+                    var item = exteriorItemContainer->GetInventorySlot(i);
+                    if (item == null || item->ItemId == 0) continue;
 
-                var location = new Vector3(itemInfo->Position.X, itemInfo->Position.Y, itemInfo->Position.Z);
+                    if (!DalamudApi.DataManager.GetExcelSheet<Item>().TryGetRow(item->ItemId, out var itemRow)) continue;
 
-                var newLocation = Vector3.Transform(location - PlotLocation.ToVector(), rotateVector);
+                    var itemInfoIndex = GetYardIndex(mgr->Plot, (byte)(i + offset));
 
-                var housingItem = new HousingItem(
-                    itemRow,
-                    item->Stains[0],
-                    newLocation.X,
-                    newLocation.Y,
-                    newLocation.Z,
-                    itemInfo->Rotation + PlotLocation.rotation
-                );
+                    var itemInfo = HousingObjectManager.GetItemInfo(mgr, itemInfoIndex);
+                    if (itemInfo == null)
+                    {
+                        continue;
+                    }
 
-                var gameObj = (HousingGameObject*)GetObjectFromIndex(activeObjList, (uint)itemInfo->Index);
+                    var location = new Vector3(itemInfo->Position.X, itemInfo->Position.Y, itemInfo->Position.Z);
 
-                if (gameObj == null)
-                {
-                    gameObj = (HousingGameObject*)GetGameObject(objectListAddr, itemInfoIndex);
+                    var newLocation = Vector3.Transform(location - PlotLocation.ToVector(), rotateVector);
+
+                    var housingItem = new HousingItem(
+                        itemRow,
+                        item->Stains[0],
+                        newLocation.X,
+                        newLocation.Y,
+                        newLocation.Z,
+                        itemInfo->Rotation + PlotLocation.rotation
+                    );
+
+                    var gameObj = (HousingGameObject*)GetObjectFromIndex(activeObjList, (uint)itemInfo->Index);
+
+                    if (gameObj == null)
+                    {
+                        gameObj = (HousingGameObject*)GetGameObject(objectListAddr, itemInfoIndex);
+
+                        if (gameObj != null)
+                        {
+
+                            location = new Vector3(gameObj->X, gameObj->Y, gameObj->Z);
+
+                            newLocation = Vector3.Transform(location - PlotLocation.ToVector(), rotateVector);
+
+                            housingItem.X = newLocation.X;
+                            housingItem.Y = newLocation.Y;
+                            housingItem.Z = newLocation.Z;
+                        }
+                    }
 
                     if (gameObj != null)
                     {
-
-                        location = new Vector3(gameObj->X, gameObj->Y, gameObj->Z);
-
-                        newLocation = Vector3.Transform(location - PlotLocation.ToVector(), rotateVector);
-
-                        housingItem.X = newLocation.X;
-                        housingItem.Y = newLocation.Y;
-                        housingItem.Z = newLocation.Z;
+                        housingItem.ItemStruct = (IntPtr)gameObj->Item;
                     }
-                }
 
-                if (gameObj != null)
-                {
-                    housingItem.ItemStruct = (IntPtr)gameObj->Item;
+                    ExteriorItemList.Add(housingItem);
                 }
-
-                ExteriorItemList.Add(housingItem);
             }
 
             Config.Save();
@@ -708,28 +771,14 @@ namespace MakePlacePlugin
                     break;
             }
 
-            Log(String.Format("Loaded {0} furniture items", itemList.Count));
+            Log(String.Format("已载入 {0} 件家具", itemList.Count));
 
             Config.HiddenScreenItemHistory = new List<int>();
             Config.Save();
         }
 
 
-        public bool IsSaveLayoutDetour(IntPtr housingStruct)
-        {
-            var result = IsSaveLayoutHook.Original(housingStruct);
-
-            if (ApplyChange)
-            {
-                ApplyChange = false;
-                return true;
-            }
-
-            return result;
-        }
-
-
-        private void TerritoryChanged(ushort e)
+        private void TerritoryChanged(uint e)
         {
             Config.DrawScreen = false;
             Config.Save();

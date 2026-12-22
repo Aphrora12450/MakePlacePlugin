@@ -23,7 +23,7 @@ namespace MakePlacePlugin
         {
             try
             {
-                placeAnywhere = DalamudApi.SigScanner.ScanText("C6 ?? ?? ?? 00 00 00 8B FE 48 89") + 6;
+                placeAnywhere = DalamudApi.SigScanner.ScanText("C6 83 ?? ?? ?? ?? ?? 0F 29 44 24") + 6;
                 wallAnywhere = DalamudApi.SigScanner.ScanText("48 85 C0 74 ?? C6 87 ?? ?? 00 00 00") + 11;
                 wallmountAnywhere = DalamudApi.SigScanner.ScanText("c6 87 83 01 00 00 00 48 83 c4 ??") + 6;
 
@@ -33,7 +33,7 @@ namespace MakePlacePlugin
             }
             catch (Exception e)
             {
-                DalamudApi.PluginLog.Error(e, "Could not load housing memory!!");
+                DalamudApi.PluginLog.Error(e, "无法加载房屋内存！");
             }
         }
 
@@ -78,20 +78,20 @@ namespace MakePlacePlugin
             if (!DalamudApi.DataManager.GetExcelSheet<TerritoryType>().TryGetRow(territoryId, out var row)) return null;
 
             var placeName = row.Name.ToString();
-            var sizeName = placeName.Substring(1, 3);
+            var sizeName = placeName.Substring(2, 2);
 
             switch (sizeName)
             {
-                case "1i1":
+                case "i1":
                     return "Small";
 
-                case "1i2":
+                case "i2":
                     return "Medium";
 
-                case "1i3":
+                case "i3":
                     return "Large";
 
-                case "1i4":
+                case "i4":
                     return "Apartment";
 
                 default:
@@ -169,26 +169,34 @@ namespace MakePlacePlugin
             var objectListAddr = (IntPtr)(&mgr->ObjectList);
             var activeObjList = (IntPtr)(mgr->Objects) - 0x08;
 
-            var exteriorItems = Memory.GetContainer(InventoryType.HousingExteriorPlacedItems);
-
-            for (int i = 0; i < exteriorItems->Size; i++)
+            var exteriorItemInventories = new[]
             {
-                var item = exteriorItems->GetInventorySlot(i);
-                if (item == null || item->ItemId == 0) continue;
+                (InventoryType.HousingExteriorPlacedItems, 0),
+                (InventoryType.HousingExteriorPlacedItems2, 40)
+            };
 
-                var itemInfoIndex = GetYardIndex(mgr->Plot, (byte)i);
+            foreach (var (exteriorItemInventory, offset) in exteriorItemInventories)
+            {
+                var exteriorItemContainer = Memory.GetContainer(exteriorItemInventory);
 
-                var itemInfo = HousingObjectManager.GetItemInfo(mgr, itemInfoIndex);
-                if (itemInfo == null) continue;
-
-                var gameObj = (HousingGameObject*)GetObjectFromIndex(activeObjList, (uint)itemInfo->Index);
-                if (gameObj == null) gameObj = (HousingGameObject*)GetGameObject(objectListAddr, itemInfoIndex);
-
-                if (gameObj != null)
+                for (int i = 0; i < exteriorItemContainer->Size; i++)
                 {
-                    objects.Add(*gameObj);
-                }
+                    var item = exteriorItemContainer->GetInventorySlot(i);
+                    if (item == null || item->ItemId == 0) continue;
 
+                    var itemInfoIndex = GetYardIndex(mgr->Plot, (byte)(i + offset));
+
+                    var itemInfo = HousingObjectManager.GetItemInfo(mgr, itemInfoIndex);
+                    if (itemInfo == null) continue;
+
+                    var gameObj = (HousingGameObject*)GetObjectFromIndex(activeObjList, (uint)itemInfo->Index);
+                    if (gameObj == null) gameObj = (HousingGameObject*)GetGameObject(objectListAddr, itemInfoIndex);
+
+                    if (gameObj != null)
+                    {
+                        objects.Add(*gameObj);
+                    }
+                }
             }
 
             return objects;
@@ -221,7 +229,7 @@ namespace MakePlacePlugin
 
             objects = new List<HousingGameObject>();
 
-            for (var i = 0; i < 400; i++)
+            for (var i = 0; i < 600; i++)
             {
                 var oPtr = HousingModule->GetCurrentManager()->Objects[i];
                 if (oPtr == 0)
@@ -281,11 +289,19 @@ namespace MakePlacePlugin
         {
             if (!DalamudApi.DataManager.GetExcelSheet<TerritoryType>().TryGetRow(GetTerritoryTypeId(), out var territoryRow))
             {
-                LogError($"Invalid territory row: {GetTerritoryTypeId()}");
+                LogError($"无效的区域行：{GetTerritoryTypeId()}");
                 return HousingArea.None;
             }
 
-            if (territoryRow.Name.ToString().Equals("h1m2"))
+            var territoryName = territoryRow.Name.ToString();
+
+            // Blacklist the company workshop: it is not an editable housing area.
+            if (territoryName.Equals("r1i5"))
+            {
+                return HousingArea.None;
+            }
+
+            if (territoryName.Equals("h1m2"))
             {
                 return HousingArea.Island;
             }
@@ -338,7 +354,7 @@ namespace MakePlacePlugin
             }
             catch (Exception ex)
             {
-                DalamudApi.PluginLog.Error(ex, "Error occured while writing position!");
+                DalamudApi.PluginLog.Error(ex, "写入位置时出错！");
             }
         }
 
@@ -359,7 +375,7 @@ namespace MakePlacePlugin
             }
             catch (Exception ex)
             {
-                DalamudApi.PluginLog.Error(ex, "Error occured while writing rotation!");
+                DalamudApi.PluginLog.Error(ex, "写入旋转角度时出错！");
             }
         }
 
@@ -394,7 +410,7 @@ namespace MakePlacePlugin
         {
             if (placeAnywhere == IntPtr.Zero)
             {
-                LogError("Could not setup memory for placing anywhere");
+                LogError("无法设置任意摆放所需的内存");
                 return false;
             }
 
@@ -411,7 +427,7 @@ namespace MakePlacePlugin
         {
             if (placeAnywhere == IntPtr.Zero || wallAnywhere == IntPtr.Zero || wallmountAnywhere == IntPtr.Zero)
             {
-                LogError("Could not setup memory for placing anywhere");
+                LogError("无法设置任意摆放所需的内存");
                 return;
             }
 
