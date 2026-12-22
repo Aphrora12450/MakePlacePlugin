@@ -1,5 +1,63 @@
 [
   {
+    "Author": "Bluefissure, 极光",
+    "Name": "HousingPos—Aurora",
+    "InternalName": "HousingPos",
+    "Description": "自动保存/加载房屋家具的位置布局；支持 MakePlace 一键摆放；全界面汉化。",
+    "Punchline": "房屋装修辅助工具",
+    "AssemblyVersion": "1.3.3.0",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://github.com/Aphrora12450/HousingPos",
+    "DownloadLinkInstall": "https://github.com/Aphrora12450/Aurora/releases/download/v1.0.0/HousingPos-v1.3.3.0.zip",
+    "DownloadLinkUpdate": "https://github.com/Aphrora12450/Aurora/releases/download/v1.0.0/HousingPos-v1.3.3.0.zip",
+    "IconUrl": "https://raw.githubusercontent.com/Aphrora12450/HousingPos/master/images/icon.png",
+    "Tags": [
+      "bluefissure",
+      "housing"
+    ],
+    "CategoryTags": [
+      "utility"
+    ],
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "AcceptsFeedback": true
+  },
+  {
+    "Author": "LeonBlade, 极光",
+    "Name": "Burning Down the House—Aurora",
+    "InternalName": "BDTHPlugin",
+    "Description": "通过坐标移动家具，并解除大部分家具的摆放限制；全界面汉化。",
+    "Punchline": "让房屋装修更轻松！",
+    "AssemblyVersion": "1.7.4.3",
+    "DalamudApiLevel": 15,
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://github.com/Aphrora12450/BDTHPlugin",
+    "DownloadLinkInstall": "https://github.com/Aphrora12450/Aurora/releases/download/v1.0.0/BDTHPlugin-v1.7.4.3.zip",
+    "DownloadLinkUpdate": "https://github.com/Aphrora12450/Aurora/releases/download/v1.0.0/BDTHPlugin-v1.7.4.3.zip",
+    "IconUrl": "https://raw.githubusercontent.com/Aphrora12450/BDTHPlugin/main/icon.png",
+    "Tags": [
+      "bdth",
+      "housing",
+      "float",
+      "place",
+      "glitch",
+      "furnishing",
+      "LeonBlade",
+      "Aurora"
+    ],
+    "CategoryTags": [
+      "utility"
+    ],
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "AcceptsFeedback": true
+  },
+  {
     "Author": "Jawslouis, 极光",
     "Name": "MakePlace Plugin—Aurora",
     "InternalName": "MakePlacePlugin",
@@ -9,8 +67,8 @@
     "DalamudApiLevel": 15,
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Aphrora12450/MakePlacePlugin",
-    "DownloadLinkInstall": "https://github.com/Aphrora12450/MakePlacePlugin/releases/download/v3.7.4/MakePlacePlugin-v3.7.4.zip",
-    "DownloadLinkUpdate": "https://github.com/Aphrora12450/MakePlacePlugin/releases/download/v3.7.4/MakePlacePlugin-v3.7.4.zip",
+    "DownloadLinkInstall": "https://github.com/Aphrora12450/Aurora/releases/download/v1.0.0/MakePlacePlugin-v3.7.4.zip",
+    "DownloadLinkUpdate": "https://github.com/Aphrora12450/Aurora/releases/download/v1.0.0/MakePlacePlugin-v3.7.4.zip",
     "IconUrl": "https://raw.githubusercontent.com/Aphrora12450/MakePlacePlugin/master/icon.png",
     "Tags": [
       "makeplace",

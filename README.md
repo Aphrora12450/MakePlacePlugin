@@ -21,9 +21,9 @@ A plugin to automatically save and load housing furniture layouts for FFXIV. It 
 * You will need to use the [FFXIV Quick Launcher](https://goatcorp.github.io/) to run the game. This allows third-party plugins (such as this) to be used.
 * Open the settings window by using the command `/xlsettings` in the chat, or by hitting `Esc` and selecting Dalamud Settings.
 * Click on the "Experimental" tab
-* Copy the following url into a new line on the Custom Plugin Repositories section: https://raw.githubusercontent.com/Aphrora12450/MakePlacePlugin/master/pluginmaster.json（国服构建）
+* Copy the following url into a new line on the Custom Plugin Repositories section: https://raw.githubusercontent.com/Aphrora12450/Aurora/main/pluginmaster.json（国服构建）
 
-  国际服请改用：https://raw.githubusercontent.com/Aphrora12450/MakePlacePlugin/master/pluginmaster-global.json  
+  国际服请改用：https://raw.githubusercontent.com/Aphrora12450/Aurora-Global/main/pluginmaster.json  
   - 国服与国际服均可用；请使用与你的客户端对应的构建（见下方构建说明）。
 * Click on the `+` button. Make sure the new entry has "Enabled" checked.
 * Click the "Save and Close" button
