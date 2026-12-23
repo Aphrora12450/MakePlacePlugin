@@ -1,4 +1,4 @@
-﻿using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.MJI;
 using Lumina.Excel.Sheets;
 using System;
@@ -68,7 +68,7 @@ namespace MakePlacePlugin
         public bool HasUpperFloor()
         {
             var houseSize = GetIndoorHouseSize();
-            return houseSize.Equals("Medium") || houseSize.Equals("Large");
+            return string.Equals(houseSize, "Medium", StringComparison.Ordinal) || string.Equals(houseSize, "Large", StringComparison.Ordinal);
         }
 
         public string GetIndoorHouseSize()
@@ -78,6 +78,8 @@ namespace MakePlacePlugin
             if (!DalamudApi.DataManager.GetExcelSheet<TerritoryType>().TryGetRow(territoryId, out var row)) return null;
 
             var placeName = row.Name.ToString();
+            if (placeName.Length < 4) return null;
+
             var sizeName = placeName.Substring(2, 2);
 
             switch (sizeName)
@@ -295,21 +297,23 @@ namespace MakePlacePlugin
 
             var territoryName = territoryRow.Name.ToString();
 
-            // Blacklist the company workshop: it is not an editable housing area.
-            if (territoryName.Equals("r1i5"))
-            {
-                return HousingArea.None;
-            }
-
             if (territoryName.Equals("h1m2"))
             {
                 return HousingArea.Island;
             }
 
-            if (HousingModule == null) return HousingArea.None;
+            // Use the game's own classification. Checking only the custom territory pointers
+            // treated every non-housing zone as Indoors, which later made the floor UI
+            // dereference a null house-size string.
+            var housingManager = HousingManager.Instance();
+            if (housingManager == null) return HousingArea.None;
 
-            if (HousingModule->IsOutdoors()) return HousingArea.Outdoors;
-            else return HousingArea.Indoors;
+            return housingManager->GetCurrentHousingTerritoryType() switch
+            {
+                HousingTerritoryType.Indoor => HousingArea.Indoors,
+                HousingTerritoryType.Outdoor => HousingArea.Outdoors,
+                _ => HousingArea.None
+            };
         }
 
         public unsafe bool IsHousingMode()

@@ -6,7 +6,7 @@
     Dalamud.CN.NET.Sdk selects XIVLauncherCN's or XIVLauncher's "addon\Hooks\dev" libraries based on Use_Dalamud_CN.
   -->
   <PropertyGroup>
-    <PluginVersion>3.7.4</PluginVersion>
+    <PluginVersion>3.7.4.1</PluginVersion>
     <Version>$(PluginVersion)</Version>
     <FileVersion>$(PluginVersion)</FileVersion>
     <AssemblyVersion>$(PluginVersion)</AssemblyVersion>

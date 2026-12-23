@@ -1,4 +1,4 @@
-﻿using Dalamud.Interface.ImGuiFileDialog;
+using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Textures;
 using Dalamud.Utility;
 using Dalamud.Bindings.ImGui;
@@ -311,7 +311,9 @@ namespace MakePlacePlugin.Gui
 
             ImGui.Dummy(new Vector2(0, 15));
 
-            bool noFloors = Memory.Instance.GetCurrentTerritory() != Memory.HousingArea.Indoors || Memory.Instance.GetIndoorHouseSize().Equals("Apartment");
+            var territory = Memory.Instance.GetCurrentTerritory();
+            var houseSize = territory == Memory.HousingArea.Indoors ? Memory.Instance.GetIndoorHouseSize() : null;
+            bool noFloors = territory != Memory.HousingArea.Indoors || string.IsNullOrEmpty(houseSize) || string.Equals(houseSize, "Apartment", StringComparison.Ordinal);
 
             if (!noFloors)
             {

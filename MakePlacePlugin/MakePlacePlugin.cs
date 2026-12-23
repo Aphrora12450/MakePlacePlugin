@@ -1,4 +1,4 @@
-﻿using Dalamud.Game.Command;
+using Dalamud.Game.Command;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -664,7 +664,10 @@ namespace MakePlacePlugin
 
         public bool IsSelectedFloor(float y)
         {
-            if (Memory.Instance.GetCurrentTerritory() != Memory.HousingArea.Indoors || Memory.Instance.GetIndoorHouseSize().Equals("Apartment")) return true;
+            if (Memory.Instance.GetCurrentTerritory() != Memory.HousingArea.Indoors) return true;
+
+            var houseSize = Memory.Instance.GetIndoorHouseSize();
+            if (string.IsNullOrEmpty(houseSize) || string.Equals(houseSize, "Apartment", StringComparison.Ordinal)) return true;
 
             if (y < -0.001) return Config.Basement;
             if (y >= -0.001 && y < 6.999) return Config.GroundFloor;
